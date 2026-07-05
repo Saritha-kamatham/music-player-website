@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Favorites - Saregama Music</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="dark-theme">
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-panel">
+            <!-- Top Dashboard Bar -->
+            <header th:replace="~{fragments/navbar :: navbar}"></header>
+
+            <!-- Scrollable Content View -->
+            <div class="content-scrollable">
+                
+                <section class="container-fluid py-4">
+                    
+                    <div class="d-flex align-items-center mb-5 flex-wrap">
+                        <div class="favorite-header-icon rounded-4 me-4 d-flex align-items-center justify-content-center shadow-lg mb-3 mb-md-0">
+                            <svg viewBox="0 0 24 24" width="48" height="48" fill="white"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                        </div>
+                        <div>
+                            <span class="sub-label uppercase text-secondary small">PLAYLIST</span>
+                            <h1 class="font-outfit display-5 fw-bold mt-1 mb-1">Favorite Songs</h1>
+                            <p class="text-secondary mb-0"><span th:text="${#lists.size(songs)}">0</span> Liked Tracks</p>
+                        </div>
+                        <div class="ms-auto" th:if="${!#lists.isEmpty(songs)}">
+                            <button class="btn btn-primary btn-play-all px-4 py-2" id="favorites-play-all">Play Queue</button>
+                        </div>
+                    </div>
+
+                    <!-- Favorites List View -->
+                    <div class="glass-panel p-4">
+                        <div class="text-center text-muted py-5" th:if="${#lists.isEmpty(songs)}">
+                            <h4 class="text-white mb-2">No favorites yet</h4>
+                            <p class="mb-4 text-secondary">Songs you like will appear here. Click the heart icon on any song to add it!</p>
+                            <a href="/" class="btn btn-outline-primary">Discover Music</a>
+                        </div>
+                        
+                        <div class="table-responsive" th:if="${!#lists.isEmpty(songs)}">
+                            <table class="table table-dark table-hover align-middle song-table">
+                                <thead>
+                                    <tr class="text-secondary small">
+                                        <th style="width: 5%">#</th>
+                                        <th style="width: 45%">Title</th>
+                                        <th style="width: 25%">Album</th>
+                                        <th style="width: 15%">Duration</th>
+                                        <th style="width: 10%"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="favorites-tbody">
+                                    <!-- Song Rows -->
+                                    <tr th:each="song, iter : ${songs}" 
+                                        class="song-row-item" 
+                                        th:data-song-id="${song.id}" 
+                                        th:data-song-title="${song.title}" 
+                                        th:data-song-artist="${song.artist.name}" 
+                                        th:data-song-album="${song.album != null ? song.album.name : 'Single'}" 
+                                        th:data-song-file="${song.filePath}" 
+                                        th:data-song-cover="${song.imagePath}"
+                                        th:data-song-lyrics="${song.lyrics}">
+                                        <td th:text="${iter.count}">1</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img class="song-table-cover rounded me-3" th:src="${song.imagePath}">
+                                                <div>
+                                                    <div class="song-table-title text-white fw-semibold" th:text="${song.title}">Song Title</div>
+                                                    <div class="song-table-artist text-secondary small" th:text="${song.artist.name}">Artist</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-secondary" th:text="${song.album != null ? song.album.name : 'Single'}">Album Name</td>
+                                        <td class="text-secondary" th:text="${#numbers.formatInteger(song.duration / 60, 2) + ':' + #numbers.formatInteger(song.duration % 60, 2)}">03:45</td>
+                                        <td class="text-end">
+                                            <!-- Favorite Heart button (handles removal from favorites list via AJAX) -->
+                                            <button class="btn btn-link p-0 fav-toggle-ajax border-0" th:data-song-id="${song.id}">
+                                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" class="heart-icon favorited text-danger">
+                                                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                                                </svg>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </section>
+
+                <div th:replace="~{fragments/footer :: footer}"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Persistent Bottom Web Player (only visible if a track is active) -->
+    <div class="fixed-bottom-player-container d-none" id="mini-player-bar">
+        <div th:replace="~{fragments/player :: player}"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/player.js}"></script>
+    <script>
+        // Setup favorites removal AJAX
+        const favBody = document.getElementById('favorites-tbody');
+        if (favBody) {
+            favBody.addEventListener('click', async (e) => {
+                const favBtn = e.target.closest('.fav-toggle-ajax');
+                if (favBtn) {
+                    e.preventDefault();
+                    const songId = favBtn.dataset.songId;
+                    const row = favBtn.closest('.song-row-item');
+
+                    try {
+                        const response = await fetch('/favorites/toggle', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                            },
+                            body: `songId=${songId}`
+                        });
+                        const data = await response.json();
+                        if (data.success && !data.isFavorite) {
+                            row.remove();
+                            showToast("Removed from Favorites", "warning");
+                            
+                            // Check if table is empty
+                            if (favBody.children.length === 0) {
+                                window.location.reload();
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error toggling favorite:', error);
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

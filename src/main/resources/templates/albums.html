@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Albums - Saregama Music</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="dark-theme">
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-panel">
+            <!-- Top Dashboard Bar -->
+            <header th:replace="~{fragments/navbar :: navbar}"></header>
+
+            <!-- Scrollable Content View -->
+            <div class="content-scrollable">
+                
+                <section class="container-fluid py-4">
+                    
+                    <!-- 1. Single Album Detail View -->
+                    <div th:if="${album != null}">
+                        <div class="d-flex align-items-end mb-5 album-detail-header flex-wrap">
+                            <img class="album-cover-large rounded-4 shadow-lg me-4 mb-3 mb-md-0" th:src="${album.coverPath}" alt="Album Cover">
+                            <div class="album-meta">
+                                <span class="sub-label uppercase text-secondary small">ALBUM</span>
+                                <h1 class="display-5 font-outfit fw-bold mt-1 mb-2" th:text="${album.name}">Album Title</h1>
+                                <p class="text-secondary mb-0">
+                                    By <a th:href="@{/artists/{id}(id=${album.artist.id})}" class="text-white text-decoration-none fw-semibold" th:text="${album.artist.name}">Artist Name</a> &bull; 
+                                    <span th:text="${album.releaseYear}">2025</span> &bull; 
+                                    <span th:text="${#lists.size(songs)}">0</span> Tracks
+                                </p>
+                                <div class="mt-3" th:if="${!#lists.isEmpty(songs)}">
+                                    <button class="btn btn-primary btn-play-all px-4 py-2" id="album-play-all">Play Queue</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tracks List -->
+                        <div class="glass-panel p-4">
+                            <h3 class="font-outfit mb-4">Tracks</h3>
+                            
+                            <div class="text-center text-muted py-5" th:if="${#lists.isEmpty(songs)}">
+                                <p class="mb-0">No tracks on this album yet.</p>
+                            </div>
+                            
+                            <div class="table-responsive" th:if="${!#lists.isEmpty(songs)}">
+                                <table class="table table-dark table-hover align-middle song-table">
+                                    <thead>
+                                        <tr class="text-secondary small">
+                                            <th style="width: 5%">#</th>
+                                            <th style="width: 55%">Title</th>
+                                            <th style="width: 25%">Genre</th>
+                                            <th style="width: 15%">Duration</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Song Rows -->
+                                        <tr th:each="song, iter : ${songs}" 
+                                            class="song-row-item" 
+                                            th:data-song-id="${song.id}" 
+                                            th:data-song-title="${song.title}" 
+                                            th:data-song-artist="${song.artist.name}" 
+                                            th:data-song-album="${album.name}" 
+                                            th:data-song-file="${song.filePath}" 
+                                            th:data-song-cover="${song.imagePath}"
+                                            th:data-song-lyrics="${song.lyrics}">
+                                            <td th:text="${iter.count}">1</td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <img class="song-table-cover rounded me-3" th:src="${song.imagePath}">
+                                                    <div>
+                                                        <div class="song-table-title text-white fw-semibold" th:text="${song.title}">Song Title</div>
+                                                        <div class="song-table-artist text-secondary small" th:text="${song.artist.name}">Artist</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-secondary" th:text="${song.category != null ? song.category.name : 'Unknown'}">Genre</td>
+                                            <td class="text-secondary" th:text="${#numbers.formatInteger(song.duration / 60, 2) + ':' + #numbers.formatInteger(song.duration % 60, 2)}">03:45</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Album Gallery View -->
+                    <div th:unless="${album != null}">
+                        <div class="mb-5">
+                            <h1 class="font-outfit display-6 fw-bold">Albums</h1>
+                            <p class="text-secondary mb-0">Browse through collections and albums</p>
+                        </div>
+
+                        <div class="text-center text-muted py-5 glass-panel" th:if="${#lists.isEmpty(albums)}">
+                            <h4>No albums available</h4>
+                            <p class="mb-0 text-secondary">Check back later or populate the catalog via the Admin Panel.</p>
+                        </div>
+
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4" th:if="${!#lists.isEmpty(albums)}">
+                            <div class="col" th:each="a : ${albums}">
+                                <a th:href="@{/albums/{id}(id=${a.id})}" class="text-decoration-none">
+                                    <div class="playlist-card glass-panel h-100 p-3 card-hover transition">
+                                        <div class="playlist-cover-wrapper rounded-3 mb-3 position-relative overflow-hidden">
+                                            <img class="img-fluid w-100 h-100 object-fit-cover" th:src="${a.coverPath}">
+                                        </div>
+                                        <h4 class="font-outfit text-white text-truncate mb-1" th:text="${a.name}">Album Title</h4>
+                                        <p class="text-secondary small mb-0" th:text="${a.artist.name}">Artist</p>
+                                        <p class="text-secondary tiny mb-0" th:text="${a.releaseYear}">2025</p>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                </section>
+
+                <div th:replace="~{fragments/footer :: footer}"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Persistent Bottom Web Player (only visible if a track is active) -->
+    <div class="fixed-bottom-player-container d-none" id="mini-player-bar">
+        <div th:replace="~{fragments/player :: player}"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/player.js}"></script>
+</body>
+</html>

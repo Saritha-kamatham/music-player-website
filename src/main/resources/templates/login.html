@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Saregama Music</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0d0b14 0%, #171226 100%);
+            --panel-bg: rgba(30, 27, 41, 0.55);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-color: #f3f0f7;
+            --text-muted: #a39eb0;
+            --accent-gradient: linear-gradient(90deg, #8a2be2, #4a00e0);
+            --accent-glow: rgba(138, 43, 226, 0.45);
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .auth-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 3rem 2.5rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+            position: relative;
+            z-index: 1;
+        }
+
+        .auth-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border-radius: 26px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03), rgba(138,43,226,0.2));
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .brand-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .brand-logo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            background: var(--accent-gradient);
+            box-shadow: 0 8px 20px var(--accent-glow);
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .brand-logo svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        h2 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-label {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 0.6rem;
+        }
+
+        .form-control {
+            background: rgba(20, 18, 28, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: var(--text-color);
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            background: rgba(20, 18, 28, 0.8);
+            border-color: #8a2be2;
+            box-shadow: 0 0 12px rgba(138, 43, 226, 0.3);
+            color: var(--text-color);
+        }
+
+        .btn-auth {
+            background: var(--accent-gradient);
+            border: none;
+            color: white;
+            padding: 0.85rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            width: 100%;
+            margin-top: 1.5rem;
+            box-shadow: 0 6px 18px var(--accent-glow);
+            transition: all 0.3s ease;
+        }
+
+        .btn-auth:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(138, 43, 226, 0.6);
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .auth-footer a {
+            color: #8a2be2;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        .auth-footer a:hover {
+            color: #b57cff;
+        }
+
+        .alert {
+            border-radius: 12px;
+            font-size: 0.9rem;
+            padding: 0.75rem 1rem;
+        }
+
+        /* Decorative blur circles */
+        .blur-circle {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(150px);
+            opacity: 0.35;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .circle-1 {
+            width: 300px;
+            height: 300px;
+            background: #8a2be2;
+            top: 10%;
+            left: 10%;
+        }
+
+        .circle-2 {
+            width: 350px;
+            height: 350px;
+            background: #ff007f;
+            bottom: 10%;
+            right: 10%;
+        }
+    </style>
+</head>
+<body>
+    <div class="blur-circle circle-1"></div>
+    <div class="blur-circle circle-2"></div>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="brand-header">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20M17 5v14M22 9v6M7 8v8M2 10v4"/>
+                    </svg>
+                </div>
+                <h2>Welcome Back</h2>
+                <p class="text-secondary mb-0">Sign in to your Saregama Account</p>
+            </div>
+
+            <!-- Error Notification -->
+            <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+            <!-- Success Notification -->
+            <div class="alert alert-success" role="alert" th:if="${param.success}" th:text="${param.success[0]}"></div>
+            <!-- Logout Notification -->
+            <div class="alert alert-info" role="alert" th:if="${param.logout}" th:text="${param.logout[0]}"></div>
+
+            <form th:action="@{/login}" method="POST">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username" name="username" placeholder="Enter username" required autocomplete="off">
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Enter password" required>
+                </div>
+                
+                <button type="submit" class="btn btn-auth">Log In</button>
+            </form>
+
+            <div class="auth-footer">
+                Don't have an account? <a th:href="@{/register}">Register here</a>
+            </div>
+            
+            <!-- Quick Login Hints -->
+            <div class="mt-4 pt-3 border-top border-secondary border-opacity-10 text-center">
+                <span class="text-secondary small">Demo Users:</span><br>
+                <code class="small text-secondary">admin / admin</code> (Admin)<br>
+                <code class="small text-secondary">user / password</code> (Regular)
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

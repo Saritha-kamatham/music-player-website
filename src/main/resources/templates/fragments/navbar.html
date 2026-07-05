@@ -1,0 +1,48 @@
+<header class="top-bar" th:fragment="navbar" xmlns:th="http://www.thymeleaf.org">
+    <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <!-- Search input handles instant filtering in javascript, with matching highlights -->
+        <input type="text" id="search-input" placeholder="Search by title, artist, album, or genre..." autocomplete="off">
+    </div>
+    
+    <div class="profile-section d-flex align-items-center">
+        <!-- Keyboard shortcuts helper -->
+        <div class="keyboard-helper d-none d-lg-block me-3">
+            <span data-i18n="nav_shortcuts_label">Shortcuts:</span>
+            <kbd>Space</kbd> <span data-i18n="nav_shortcut_play">Play/Pause</span> &nbsp;
+            <kbd>M</kbd> <span data-i18n="nav_shortcut_mute">Mute</span> &nbsp;
+            <kbd>←</kbd> <kbd>→</kbd> <span data-i18n="nav_shortcut_prevnext">Prev/Next</span>
+        </div>
+
+        <!-- Language Switcher Dropdown -->
+        <div class="dropdown me-3">
+            <button class="btn btn-link text-decoration-none dropdown-toggle d-flex align-items-center text-secondary py-1 px-3 border border-secondary rounded-pill fs-7 glass-dropdown-btn" type="button" id="langDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span id="active-lang" style="font-size: 0.85rem; font-weight: 500;">English</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end glass-dropdown" aria-labelledby="langDropdown">
+                <li><button class="dropdown-item lang-select-btn" data-lang="en">English</button></li>
+                <li><button class="dropdown-item lang-select-btn" data-lang="te">తెలుగు</button></li>
+                <li><button class="dropdown-item lang-select-btn" data-lang="hi">हिन्दी</button></li>
+            </ul>
+        </div>
+        
+        <!-- User avatar dropdown -->
+        <div class="dropdown">
+            <button class="user-avatar-btn dropdown-toggle d-flex align-items-center" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                <div class="user-avatar">
+                    <span th:text="${user != null ? #strings.substring(user.username,0,1).toUpperCase() : 'U'}">U</span>
+                </div>
+                <span class="user-name ms-2 d-none d-md-inline" th:text="${user != null ? user.username : 'Guest'}">Guest User</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu" aria-labelledby="profileDropdown">
+                <li><a class="dropdown-item" th:href="@{/profile}" data-i18n="nav_my_profile">My Profile</a></li>
+                <li th:if="${user != null and user.role == 'ADMIN'}"><a class="dropdown-item" th:href="@{/admin}" data-i18n="nav_admin_dashboard">Admin Dashboard</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" th:href="@{/logout}" data-i18n="nav_logout">Log Out</a></li>
+            </ul>
+        </div>
+    </div>
+</header>

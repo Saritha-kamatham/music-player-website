@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Categories - Admin</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .admin-nav-pills .nav-link {
+            color: #a39eb0;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            margin-right: 0.5rem;
+            transition: all 0.3s;
+        }
+        .admin-nav-pills .nav-link:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .admin-nav-pills .nav-link.active {
+            background: linear-gradient(90deg, #8a2be2, #4a00e0);
+            color: white;
+            box-shadow: 0 4px 15px rgba(138, 43, 226, 0.4);
+        }
+    </style>
+</head>
+<body class="dark-theme">
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-panel">
+            <!-- Top Dashboard Bar -->
+            <header th:replace="~{fragments/navbar :: navbar}"></header>
+
+            <!-- Scrollable Content View -->
+            <div class="content-scrollable">
+                
+                <section class="container-fluid py-4">
+                    
+                    <!-- Admin Header -->
+                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+                        <div>
+                            <h1 class="font-outfit display-6 fw-bold">Manage Catalog</h1>
+                            <p class="text-secondary mb-0">Create, update, and delete songs, albums, and artists</p>
+                        </div>
+                        <button class="btn btn-primary px-4 py-2 mt-3 mt-md-0" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                            + Add Category
+                        </button>
+                    </div>
+
+                    <!-- CRUD Navigation Pills -->
+                    <ul class="nav admin-nav-pills mb-5 border-bottom border-secondary border-opacity-10 pb-3">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/admin}">Overview</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/admin/songs}">Songs</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/admin/albums}">Albums</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/admin/artists}">Artists</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" th:href="@{/admin/categories}">Categories</a>
+                        </li>
+                    </ul>
+
+                    <!-- Notifications -->
+                    <div class="alert alert-success" th:if="${param.success}" th:text="${param.success[0]}"></div>
+                    <div class="alert alert-danger" th:if="${param.error}" th:text="${param.error[0]}"></div>
+
+                    <!-- Categories Table -->
+                    <div class="glass-panel p-4">
+                        <h3 class="font-outfit mb-4">Categories &amp; Genres</h3>
+
+                        <div class="text-center text-muted py-5" th:if="${#lists.isEmpty(categories)}">
+                            <p class="mb-0">No categories currently in database. Click Add Category.</p>
+                        </div>
+                        
+                        <div class="table-responsive" th:if="${!#lists.isEmpty(categories)}">
+                            <table class="table table-dark table-hover align-middle">
+                                <thead>
+                                    <tr class="text-secondary small">
+                                        <th style="width: 15%">ID</th>
+                                        <th style="width: 30%">Genre / Category</th>
+                                        <th style="width: 40%">Description</th>
+                                        <th style="width: 15%" class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="cat : ${categories}">
+                                        <td th:text="${cat.id}">1</td>
+                                        <td th:text="${cat.name}" class="text-white fw-semibold">Lo-Fi</td>
+                                        <td th:text="${cat.description}" class="text-secondary small">Genre description goes here...</td>
+                                        <td class="text-end">
+                                            <button class="btn btn-outline-secondary btn-sm me-1 edit-category-btn" 
+                                                    th:data-id="${cat.id}"
+                                                    th:data-name="${cat.name}"
+                                                    th:data-description="${cat.description}"
+                                                    data-bs-toggle="modal" data-bs-target="#editCategoryModal">
+                                                Edit
+                                            </button>
+                                            <form th:action="@{/admin/categories/delete/{id}(id=${cat.id})}" method="POST" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Are you sure you want to delete this category? All songs linked to it will set category to null.')">Delete</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </section>
+
+                <div th:replace="~{fragments/footer :: footer}"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Category Modal -->
+    <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-labelledby="addCategoryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal text-white">
+                <div class="modal-header border-secondary border-opacity-10">
+                    <h5 class="modal-title font-outfit" id="addCategoryModalLabel">Add New Category</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form th:action="@{/admin/categories/add}" method="POST">
+                        <div class="mb-3">
+                            <label for="add-name" class="form-label text-secondary small text-uppercase">Category Name</label>
+                            <input type="text" class="form-control bg-dark bg-opacity-30 border-secondary border-opacity-20 text-white" id="add-name" name="name" required autocomplete="off">
+                        </div>
+                        <div class="mb-3">
+                            <label for="add-description" class="form-label text-secondary small text-uppercase">Description</label>
+                            <textarea class="form-control bg-dark bg-opacity-30 border-secondary border-opacity-20 text-white" id="add-description" name="description" rows="3" placeholder="Enter genre description..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Save Category</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Category Modal -->
+    <div class="modal fade" id="editCategoryModal" tabindex="-1" aria-labelledby="editCategoryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal text-white">
+                <div class="modal-header border-secondary border-opacity-10">
+                    <h5 class="modal-title font-outfit" id="editCategoryModalLabel">Edit Category Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-category-form" method="POST">
+                        <div class="mb-3">
+                            <label for="edit-name" class="form-label text-secondary small text-uppercase">Category Name</label>
+                            <input type="text" class="form-control bg-dark bg-opacity-30 border-secondary border-opacity-20 text-white" id="edit-name" name="name" required autocomplete="off">
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-description" class="form-label text-secondary small text-uppercase">Description</label>
+                            <textarea class="form-control bg-dark bg-opacity-30 border-secondary border-opacity-20 text-white" id="edit-description" name="description" rows="3"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Save Changes</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden audio element placeholder -->
+    <audio id="audio-element" class="d-none"></audio>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Setup local storage theme loading
+        const savedTheme = localStorage.getItem('music-theme') || 'dark-theme';
+        document.body.className = savedTheme;
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeText = document.getElementById('theme-text');
+        
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = document.body.className;
+                const newTheme = currentTheme === 'dark-theme' ? 'light-theme' : 'dark-theme';
+                document.body.className = newTheme;
+                localStorage.setItem('music-theme', newTheme);
+                if (themeText) themeText.textContent = newTheme === 'dark-theme' ? 'Light Mode' : 'Dark Mode';
+            });
+            if (themeText) themeText.textContent = savedTheme === 'dark-theme' ? 'Light Mode' : 'Dark Mode';
+        }
+
+        // Setup Edit Category Form Mapping
+        const editForm = document.getElementById('edit-category-form');
+        document.addEventListener('click', (e) => {
+            const editBtn = e.target.closest('.edit-category-btn');
+            if (editBtn) {
+                const catId = editBtn.dataset.id;
+                document.getElementById('edit-name').value = editBtn.dataset.name || '';
+                document.getElementById('edit-description').value = editBtn.dataset.description || '';
+                editForm.action = `/admin/categories/update/${catId}`;
+            }
+        });
+    </script>
+</body>
+</html>

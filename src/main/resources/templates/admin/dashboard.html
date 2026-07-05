@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Antigravity Music</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .admin-nav-pills .nav-link {
+            color: #a39eb0;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            margin-right: 0.5rem;
+            transition: all 0.3s;
+        }
+        .admin-nav-pills .nav-link:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .admin-nav-pills .nav-link.active {
+            background: linear-gradient(90deg, #8a2be2, #4a00e0);
+            color: white;
+            box-shadow: 0 4px 15px rgba(138, 43, 226, 0.4);
+        }
+        .stat-card {
+            padding: 1.5rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            text-align: center;
+        }
+        .stat-num {
+            font-size: 2.2rem;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+            margin-bottom: 0.2rem;
+            background: linear-gradient(90deg, #ff007f, #8a2be2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #a39eb0;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="dark-theme">
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-panel">
+            <!-- Top Dashboard Bar -->
+            <header th:replace="~{fragments/navbar :: navbar}"></header>
+
+            <!-- Scrollable Content View -->
+            <div class="content-scrollable">
+                
+                <section class="container-fluid py-4">
+                    
+                    <!-- Admin Header -->
+                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+                        <div>
+                            <h1 class="font-outfit display-6 fw-bold">Admin Dashboard</h1>
+                            <p class="text-secondary mb-0">System overview, platform statistics, and database management</p>
+                        </div>
+                        <a href="/" class="btn btn-outline-secondary px-4 py-2 mt-3 mt-md-0">Exit Admin Mode</a>
+                    </div>
+
+                    <!-- CRUD Navigation Pills -->
+                    <ul class="nav admin-nav-pills mb-5 border-bottom border-secondary border-opacity-10 pb-3">
+                        <li class="nav-item">
+                            <a class="nav-link active" th:href="@{/admin}">Overview</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/admin/songs}">Songs</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/admin/albums}">Albums</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/admin/artists}">Artists</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/admin/categories}">Categories</a>
+                        </li>
+                    </ul>
+
+                    <!-- Stats Grid -->
+                    <div class="row g-4 mb-5">
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <div class="stat-card glass-panel h-100">
+                                <div class="stat-num" th:text="${totalUsers}">0</div>
+                                <div class="stat-label">Users</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <div class="stat-card glass-panel h-100">
+                                <div class="stat-num" th:text="${totalSongs}">0</div>
+                                <div class="stat-label">Songs</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <div class="stat-card glass-panel h-100">
+                                <div class="stat-num" th:text="${totalArtists}">0</div>
+                                <div class="stat-label">Artists</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <div class="stat-card glass-panel h-100">
+                                <div class="stat-num" th:text="${totalAlbums}">0</div>
+                                <div class="stat-label">Albums</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <div class="stat-card glass-panel h-100">
+                                <div class="stat-num" th:text="${totalPlaylists}">0</div>
+                                <div class="stat-label">Playlists</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <div class="stat-card glass-panel h-100">
+                                <div class="stat-num" th:text="${totalFavorites}">0</div>
+                                <div class="stat-label">Likes</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Registered Users List -->
+                    <div class="glass-panel p-4">
+                        <h3 class="font-outfit mb-4">Registered Users</h3>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover align-middle">
+                                <thead>
+                                    <tr class="text-secondary small">
+                                        <th style="width: 5%">ID</th>
+                                        <th style="width: 25%">Full Name</th>
+                                        <th style="width: 25%">Username</th>
+                                        <th style="width: 25%">Email</th>
+                                        <th style="width: 20%">Role</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="u : ${users}">
+                                        <td th:text="${u.id}">1</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="user-avatar me-2" style="width: 32px; height: 32px; font-size: 0.9rem;">
+                                                    <span th:text="${#strings.substring(u.username,0,1).toUpperCase()}">U</span>
+                                                </div>
+                                                <span th:text="${u.fullName}" class="text-white fw-semibold">User Name</span>
+                                            </div>
+                                        </td>
+                                        <td th:text="${u.username}">username</td>
+                                        <td th:text="${u.email}">user@email.com</td>
+                                        <td>
+                                            <span class="badge" th:classappend="${u.role == 'ADMIN' ? 'bg-danger' : 'bg-primary'}" th:text="${u.role}">USER</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </section>
+
+                <div th:replace="~{fragments/footer :: footer}"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Persistent Bottom Web Player placeholder (hidden) -->
+    <audio id="audio-element" class="d-none"></audio>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Setup local storage theme loading
+        const savedTheme = localStorage.getItem('music-theme') || 'dark-theme';
+        document.body.className = savedTheme;
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeText = document.getElementById('theme-text');
+        
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = document.body.className;
+                const newTheme = currentTheme === 'dark-theme' ? 'light-theme' : 'dark-theme';
+                document.body.className = newTheme;
+                localStorage.setItem('music-theme', newTheme);
+                if (themeText) themeText.textContent = newTheme === 'dark-theme' ? 'Light Mode' : 'Dark Mode';
+            });
+            if (themeText) themeText.textContent = savedTheme === 'dark-theme' ? 'Light Mode' : 'Dark Mode';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playlists - Saregama Music</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="dark-theme">
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-panel">
+            <!-- Top Dashboard Bar -->
+            <header th:replace="~{fragments/navbar :: navbar}"></header>
+
+            <!-- Scrollable Content View -->
+            <div class="content-scrollable">
+                
+                <section class="container-fluid py-4">
+                    
+                    <!-- 1. Single Playlist Detail Mode -->
+                    <div th:if="${playlist != null}">
+                        <div class="d-flex align-items-end mb-5 playlist-detail-header flex-wrap">
+                            <img class="playlist-cover-large rounded-4 shadow-lg me-4 mb-3 mb-md-0" th:src="${playlist.coverPath}" alt="Playlist Cover">
+                            <div class="playlist-meta">
+                                <span class="sub-label uppercase text-secondary small">PLAYLIST</span>
+                                <h1 class="display-5 font-outfit fw-bold mt-1 mb-2" id="playlist-title-display" th:text="${playlist.name}">My Playlist</h1>
+                                <p class="text-secondary mb-0">
+                                    Created by <span th:text="${playlist.user.fullName}">User</span> &bull; 
+                                    <span th:text="${#lists.size(songs)}">0</span> Songs &bull; 
+                                    <span th:text="${playlist.createdAt != null ? #temporals.format(playlist.createdAt, 'dd MMM yyyy') : ''}">Date</span>
+                                </p>
+                                <div class="mt-3">
+                                    <button class="btn btn-primary btn-play-all px-4 py-2 me-2" id="playlist-play-all" th:if="${!#lists.isEmpty(songs)}">Play Queue</button>
+                                    <button class="btn btn-outline-secondary px-3 py-2 me-2" data-bs-toggle="modal" data-bs-target="#renamePlaylistModal">Rename</button>
+                                    <form th:action="@{/playlists/{id}/delete(id=${playlist.id})}" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-outline-danger px-3 py-2" onclick="return confirm('Are you sure you want to delete this playlist?')">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Playlist Songs Table -->
+                        <div class="glass-panel p-4">
+                            <h3 class="font-outfit mb-4">Track List</h3>
+                            
+                            <div class="text-center text-muted py-5" th:if="${#lists.isEmpty(songs)}">
+                                <p class="mb-0">This playlist is empty. Add songs from the Home feed!</p>
+                            </div>
+                            
+                            <div class="table-responsive" th:if="${!#lists.isEmpty(songs)}">
+                                <table class="table table-dark table-hover align-middle song-table">
+                                    <thead>
+                                        <tr class="text-secondary small">
+                                            <th style="width: 5%">#</th>
+                                            <th style="width: 45%">Title</th>
+                                            <th style="width: 25%">Album</th>
+                                            <th style="width: 15%">Duration</th>
+                                            <th style="width: 10%"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="playlist-songs-tbody">
+                                        <!-- Song Rows loaded in Th -->
+                                        <tr th:each="song, iter : ${songs}" 
+                                            class="song-row-item" 
+                                            th:data-song-id="${song.id}" 
+                                            th:data-song-title="${song.title}" 
+                                            th:data-song-artist="${song.artist.name}" 
+                                            th:data-song-album="${song.album != null ? song.album.name : 'Single'}" 
+                                            th:data-song-file="${song.filePath}" 
+                                            th:data-song-cover="${song.imagePath}"
+                                            th:data-song-lyrics="${song.lyrics}">
+                                            <td th:text="${iter.count}">1</td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <img class="song-table-cover rounded me-3" th:src="${song.imagePath}">
+                                                    <div>
+                                                        <div class="song-table-title text-white fw-semibold" th:text="${song.title}">Song Title</div>
+                                                        <div class="song-table-artist text-secondary small" th:text="${song.artist.name}">Artist</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-secondary" th:text="${song.album != null ? song.album.name : 'Single'}">Album Name</td>
+                                            <td class="text-secondary" th:text="${#numbers.formatInteger(song.duration / 60, 2) + ':' + #numbers.formatInteger(song.duration % 60, 2)}">03:45</td>
+                                            <td class="text-end">
+                                                <form th:action="@{/playlists/{id}/remove-song(id=${playlist.id})}" method="POST" class="d-inline remove-song-form">
+                                                    <input type="hidden" name="songId" th:value="${song.id}">
+                                                    <button type="submit" class="btn btn-link text-danger p-0 border-0 remove-song-ajax" title="Remove from playlist">
+                                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Playlist Gallery Mode -->
+                    <div th:unless="${playlist != null}">
+                        <div class="d-flex justify-content-between align-items-center mb-5 flex-wrap">
+                            <div>
+                                <h1 class="font-outfit display-6 fw-bold">My Playlists</h1>
+                                <p class="text-secondary mb-0">Create and manage your custom music collections</p>
+                            </div>
+                            <button class="btn btn-primary px-4 py-2 mt-3 mt-md-0" data-bs-toggle="modal" data-bs-target="#createPlaylistModal">
+                                + Create Playlist
+                            </button>
+                        </div>
+
+                        <div class="text-center text-muted py-5 glass-panel" th:if="${#lists.isEmpty(playlists)}">
+                            <h4 class="mb-2">No playlists yet</h4>
+                            <p class="mb-4 text-secondary">Start organizing your tracks by creating a playlist.</p>
+                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createPlaylistModal">Create Playlist</button>
+                        </div>
+
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4" th:if="${!#lists.isEmpty(playlists)}">
+                            <div class="col" th:each="p : ${playlists}">
+                                <a th:href="@{/playlists/{id}(id=${p.id})}" class="text-decoration-none">
+                                    <div class="playlist-card glass-panel h-100 p-3 card-hover transition">
+                                        <div class="playlist-cover-wrapper rounded-3 mb-3 position-relative overflow-hidden">
+                                            <img class="img-fluid w-100 h-100 object-fit-cover" th:src="${p.coverPath}">
+                                        </div>
+                                        <h4 class="font-outfit text-white text-truncate mb-1" th:text="${p.name}">Playlist Title</h4>
+                                        <p class="text-secondary small mb-0"><span th:text="${#lists.size(p.songs)}">0</span> Songs</p>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                </section>
+
+                <div th:replace="~{fragments/footer :: footer}"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Playlist Modal -->
+    <div class="modal fade" id="createPlaylistModal" tabindex="-1" aria-labelledby="createPlaylistModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal text-white">
+                <div class="modal-header border-secondary border-opacity-10">
+                    <h5 class="modal-title font-outfit" id="createPlaylistModalLabel">Create Playlist</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="create-playlist-form">
+                        <div class="mb-3">
+                            <label for="playlistName" class="form-label text-secondary small text-uppercase">Playlist Name</label>
+                            <input type="text" class="form-control bg-dark bg-opacity-30 border-secondary border-opacity-20 text-white" id="playlistName" name="name" required autocomplete="off" placeholder="e.g. Chill vibes">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Create Playlist</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Playlist Modal -->
+    <div class="modal fade" id="renamePlaylistModal" tabindex="-1" aria-labelledby="renamePlaylistModalLabel" aria-hidden="true" th:if="${playlist != null}">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-modal text-white">
+                <div class="modal-header border-secondary border-opacity-10">
+                    <h5 class="modal-title font-outfit" id="renamePlaylistModalLabel">Rename Playlist</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="rename-playlist-form" th:data-playlist-id="${playlist.id}">
+                        <div class="mb-3">
+                            <label for="newPlaylistName" class="form-label text-secondary small text-uppercase">New Name</label>
+                            <input type="text" class="form-control bg-dark bg-opacity-30 border-secondary border-opacity-20 text-white" id="newPlaylistName" name="newName" th:value="${playlist.name}" required autocomplete="off">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Rename Playlist</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Persistent Bottom Web Player (only visible if a track is active) -->
+    <div class="fixed-bottom-player-container d-none" id="mini-player-bar">
+        <div th:replace="~{fragments/player :: player}"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/player.js}"></script>
+    <script>
+        // Set up playlist creation AJAX
+        const createForm = document.getElementById('create-playlist-form');
+        if (createForm) {
+            createForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const nameInput = document.getElementById('playlistName').value;
+                
+                try {
+                    const response = await fetch('/playlists/create', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `name=${encodeURIComponent(nameInput)}`
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        // Reload page
+                        window.location.reload();
+                    } else {
+                        alert(data.message);
+                    }
+                } catch (error) {
+                    console.error('Error creating playlist:', error);
+                }
+            });
+        }
+
+        // Set up playlist renaming AJAX
+        const renameForm = document.getElementById('rename-playlist-form');
+        if (renameForm) {
+            renameForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const playlistId = renameForm.getAttribute('th:data-playlist-id') || renameForm.dataset.playlistId;
+                const nameInput = document.getElementById('newPlaylistName').value;
+                
+                try {
+                    const response = await fetch(`/playlists/${playlistId}/rename`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `newName=${encodeURIComponent(nameInput)}`
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        document.getElementById('playlist-title-display').textContent = nameInput;
+                        // Close modal
+                        bootstrap.Modal.getInstance(document.getElementById('renamePlaylistModal')).hide();
+                        showToast("Playlist renamed successfully!", "info");
+                    } else {
+                        alert(data.message);
+                    }
+                } catch (error) {
+                    console.error('Error renaming playlist:', error);
+                }
+            });
+        }
+
+        // Setup playlist song removal AJAX
+        const songRows = document.getElementById('playlist-songs-tbody');
+        if (songRows) {
+            songRows.addEventListener('click', async (e) => {
+                const removeBtn = e.target.closest('.remove-song-ajax');
+                if (removeBtn) {
+                    e.preventDefault();
+                    if(!confirm("Remove this song from the playlist?")) return;
+
+                    const row = removeBtn.closest('.song-row-item');
+                    const form = removeBtn.closest('.remove-song-form');
+                    const songId = form.querySelector('input[name="songId"]').value;
+                    const playlistId = renameForm ? renameForm.dataset.playlistId : '';
+
+                    try {
+                        const response = await fetch(`/playlists/${playlistId}/remove-song`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                            },
+                            body: `songId=${songId}`
+                        });
+                        const data = await response.json();
+                        if (data.success) {
+                            row.remove();
+                            showToast("Removed song from playlist", "warning");
+                            
+                            // Check if table is empty
+                            if (songRows.children.length === 0) {
+                                window.location.reload();
+                            }
+                        } else {
+                            alert(data.message);
+                        }
+                    } catch (error) {
+                        console.error('Error removing song:', error);
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

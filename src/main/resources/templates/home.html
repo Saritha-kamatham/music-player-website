@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Saregama Music Player - A premium full-stack Java Spring Boot application.">
+    <title>Saregama Music - Player Hub</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="dark-theme">
+
+    <!-- Loading Spinner Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p data-i18n="loading_text">Loading Saregama Soundscape...</p>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Main Application Container -->
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-panel">
+            
+            <!-- Top Dashboard Bar -->
+            <header th:replace="~{fragments/navbar :: navbar}"></header>
+
+            <!-- Scrollable Content View -->
+            <div class="content-scrollable">
+                
+                <!-- Hero Carousel Section -->
+                <section class="hero-banner-section mb-4">
+                    <div id="heroCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="5000">
+                        <!-- Dynamic Indicators -->
+                        <div class="carousel-indicators">
+                            <button th:each="song, iter : ${trendingSongs}" 
+                                    type="button" 
+                                    data-bs-target="#heroCarousel" 
+                                    th:data-bs-slide-to="${iter.index}" 
+                                    th:classappend="${iter.first} ? 'active' : ''" 
+                                    th:aria-label="'Slide ' + ${iter.count}"></button>
+                        </div>
+                        
+                        <!-- Dynamic Carousel Items -->
+                        <div class="carousel-inner rounded-4 border border-secondary border-opacity-10 shadow-lg">
+                            <div th:each="song, iter : ${trendingSongs}" 
+                                 th:classappend="${iter.first} ? 'active' : ''" 
+                                 class="carousel-item">
+                                <div class="hero-banner glass-panel tilt-3d p-5 d-flex align-items-center position-relative overflow-hidden" 
+                                     th:style="'background: linear-gradient(135deg, rgba(10, 10, 15, 0.95), rgba(138, 43, 226, 0.25)), url(' + ${song.imagePath.replace('150x150', '500x500')} + ') center/cover;'">
+                                    <div class="hero-glow" style="background: radial-gradient(circle, rgba(138, 43, 226, 0.4) 0%, transparent 60%);"></div>
+                                    <div class="hero-content position-relative z-2 max-width-600">
+                                        <span class="badge bg-primary text-uppercase px-3 py-2 mb-3 fs-7 tracking-wider" data-i18n="hero_badge">TRENDING SUGGESTION</span>
+                                        <h1 class="display-4 font-outfit fw-bold text-white mb-2" th:text="${song.title}">Song Title</h1>
+                                        <p class="text-secondary fs-5 mb-4" th:text="'Enjoy this trending hit by ' + ${song.artist.name} + ' from the album ' + ${song.album.name} + '.'">Enjoy this trending hit.</p>
+                                        <button class="btn btn-primary px-4 py-2 font-semibold hero-play-album-btn" th:data-song-id="${song.id}" th:data-album-search="${song.album.name.toLowerCase()}">Listen Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Navigation Controls -->
+                        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Next</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Category Filters Section -->
+                <section class="categories-section mb-4" aria-label="Music Categories">
+                    <div class="categories-container" id="category-pills">
+                        <a th:href="@{/}" class="category-pill text-decoration-none" th:classappend="${activeCategoryId == 'All' ? 'active' : ''}" data-i18n="cat_all">All Music</a>
+                        <a th:each="cat : ${categories}" 
+                           th:href="@{/(categoryId=${cat.id})}" 
+                           class="category-pill text-decoration-none" 
+                           th:classappend="${activeCategoryId == cat.id ? 'active' : ''}" 
+                           th:text="${cat.name}">Category</a>
+                    </div>
+                </section>
+
+                <!-- Core Player & Panels Grid -->
+                <div class="dashboard-grid">
+                    
+                    <!-- Left: Interactive Player Card -->
+                    <div th:replace="~{fragments/player :: player}"></div>
+
+                    <!-- Right: Multi-tab Information Card -->
+                    <section class="tabs-card glass-panel tilt-3d" aria-label="Playlist and Lyrics Dashboard">
+                        <div class="tabs-header">
+                            <button class="tab-btn active" data-tab="playlist-tab" data-i18n="tab_queue">Queue</button>
+                            <button class="tab-btn" id="lyrics-tab-btn" data-tab="lyrics-tab" data-i18n="tab_lyrics">Lyrics</button>
+                            <button class="tab-btn" data-tab="recents-tab" data-i18n="tab_recents">History</button>
+                        </div>
+
+                        <!-- Playlist Content Panel (Shows active list of songs) -->
+                        <div class="tab-content scrollable-y active" id="playlist-tab">
+                            <div class="playlist-header">
+                                <h3 class="font-outfit text-white" data-i18n="queue_header">Playback Queue</h3>
+                                <span class="song-count" id="song-count" th:text="${#lists.size(songs) + ' Songs'}">0 Songs</span>
+                            </div>
+                            
+                            <!-- Songs List Container -->
+                            <div class="playlist-list" id="playlist-list">
+                                <!-- Dynamic List Items mapped by Thymeleaf -->
+                                <div th:each="song, iter : ${songs}" 
+                                     class="playlist-item song-row-item" 
+                                     th:data-song-id="${song.id}" 
+                                     th:data-song-title="${song.title}" 
+                                     th:data-song-artist="${song.artist.name}" 
+                                     th:data-song-album="${song.album != null ? song.album.name : 'Single'}" 
+                                     th:data-song-file="${song.filePath}" 
+                                     th:data-song-cover="${song.imagePath}"
+                                     th:data-song-lyrics="${song.lyrics}">
+                                    <div class="playlist-item-left">
+                                        <span class="track-number text-secondary" th:text="${iter.count}">1</span>
+                                        <div class="item-cover-wrapper me-3">
+                                            <img th:src="${song.imagePath}" alt="Cover" class="playlist-item-cover">
+                                            <div class="play-overlay-mini">
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                            </div>
+                                        </div>
+                                        <div class="song-details-mini">
+                                            <div class="song-title-mini text-truncate text-white" th:text="${song.title}">Song Title</div>
+                                            <div class="song-artist-mini text-truncate text-secondary small" th:text="${song.artist.name}">Artist</div>
+                                        </div>
+                                    </div>
+                                    <div class="playlist-item-right d-flex align-items-center">
+                                        <!-- Heart Icon to Toggle Favorites -->
+                                        <button class="fav-icon-btn border-0 bg-transparent p-0 me-3" th:data-song-id="${song.id}">
+                                            <svg viewBox="0 0 24 24" class="heart-icon-mini" th:classappend="${favoriteSongIds.contains(song.id) ? 'favorited text-danger' : ''}">
+                                                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                                            </svg>
+                                        </button>
+                                        
+                                        <!-- Add to Playlist Dropdown -->
+                                        <div class="dropdown add-to-playlist-dropdown">
+                                            <button class="plus-icon-btn border-0 bg-transparent p-0 dropdown-toggle no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end glass-dropdown">
+                                                <li class="dropdown-header text-secondary text-uppercase small">Add to Playlist</li>
+                                                <li th:if="${#lists.isEmpty(playlists)}">
+                                                    <a class="dropdown-item text-secondary disabled" href="#">No playlists found</a>
+                                                </li>
+                                                <li th:each="p : ${playlists}">
+                                                    <button class="dropdown-item add-song-to-p-btn" th:data-playlist-id="${p.id}" th:data-song-id="${song.id}" th:text="${p.name}">Playlist</button>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lyrics Content Panel -->
+                        <div class="tab-content" id="lyrics-tab">
+                            <div class="lyrics-header">
+                                <h3 class="font-outfit text-white" data-i18n="lyrics_header">Lyrics Sync</h3>
+                                <button class="toggle-lyrics-btn" id="toggle-lyrics-view" aria-label="Toggle Lyrics View" data-i18n="lyrics_toggle_btn">Hide Lyrics</button>
+                            </div>
+                            <div class="lyrics-view scrollable-y" id="lyrics-view-container">
+                                <div class="lyrics-body" id="lyrics-body">
+                                    <p class="lyrics-placeholder text-secondary" data-i18n="lyrics_placeholder">Select a song to display lyrics.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recently Played Content Panel -->
+                        <div class="tab-content scrollable-y" id="recents-tab">
+                            <div class="playlist-header">
+                                <h3 class="font-outfit text-white" data-i18n="recents_header">Recently Played</h3>
+                            </div>
+                            <div class="playlist-list" id="recently-played-list">
+                                <div th:each="rSong : ${recentlyPlayed}" 
+                                     class="playlist-item recent-song-item"
+                                     th:data-song-id="${rSong.id}" 
+                                     th:data-song-title="${rSong.title}" 
+                                     th:data-song-artist="${rSong.artist.name}" 
+                                     th:data-song-album="${rSong.album != null ? rSong.album.name : 'Single'}" 
+                                     th:data-song-file="${rSong.filePath}" 
+                                     th:data-song-cover="${rSong.imagePath}"
+                                     th:data-song-lyrics="${rSong.lyrics}">
+                                    <div class="playlist-item-left">
+                                        <div class="item-cover-wrapper me-3">
+                                            <img th:src="${rSong.imagePath}" alt="Cover" class="playlist-item-cover">
+                                        </div>
+                                        <div class="song-details-mini">
+                                            <div class="song-title-mini text-truncate text-white" th:text="${rSong.title}">Title</div>
+                                            <div class="song-artist-mini text-truncate text-secondary small" th:text="${rSong.artist.name}">Artist</div>
+                                        </div>
+                                    </div>
+                                    <span class="text-secondary small" th:text="${#numbers.formatInteger(rSong.duration / 60, 2) + ':' + #numbers.formatInteger(rSong.duration % 60, 2)}">03:42</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Footer Section: Album Details Showcase -->
+                <section class="album-details-section glass-panel mt-4 mb-4" id="album-showcase" aria-label="Album Details">
+                    <div class="album-showcase-container d-flex align-items-center">
+                        <img id="album-cover-detail" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231e1b29'/></svg>" alt="Album Cover Detail" class="album-showcase-art rounded-3 me-4 shadow">
+                        <div class="album-showcase-info">
+                            <span class="sub-label uppercase text-secondary small">ALBUM SPOTLIGHT</span>
+                            <h2 class="showcase-album-name font-outfit fw-bold text-white mt-1 mb-1" id="showcase-album-name">Cyberpunk Nights</h2>
+                            <p class="showcase-artist-year text-secondary mb-0">
+                                <span id="showcase-artist">Synthwave Project</span> &bull; 
+                                <span id="showcase-year">2025</span>
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <div th:replace="~{fragments/footer :: footer}"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/player.js}"></script>
+</body>
+</html>
